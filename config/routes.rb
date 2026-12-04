@@ -15,7 +15,11 @@ Rails.application.routes.draw do
   patch "/cart/items/:product_id", to: "carts#update", as: :update_item_cart
   delete "/cart/items/:product_id", to: "carts#remove", as: :remove_from_cart
 
-  resources :orders, only: [:index, :new, :create, :show]
-  resource :cart, only: [:show]
-  resources :cart_items, only: [:create, :update, :destroy]
+  resources :cart_items, only: %i[create update destroy]
+  resources :orders, only: %i[index new create show] do
+    member do
+      get :stripe_success
+      get :stripe_cancel
+    end
+  end
 end

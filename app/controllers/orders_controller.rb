@@ -1,4 +1,5 @@
 require "bigdecimal"
+
 class OrdersController < ApplicationController
   before_action :authenticate_user!
   before_action :load_cart, only: %i[new create]
@@ -29,13 +30,19 @@ class OrdersController < ApplicationController
     postal_code = order_params[:postal_code].presence || current_user.postal_code
     calculate_totals(@province)
 
-    customer = find_or_create_customer_for_user(province: @province, street_address: street, city: city, postal_code: postal_code)
+    customer = find_or_create_customer_for_user(
+      province: @province,
+      street_address: street,
+      city: city,
+      postal_code: postal_code
+    )
+
     @order = customer.orders.new(
       province: @province,
       street_address: street,
       city: city,
       postal_code: postal_code,
-      status: "paid",
+      status: "pending",
       subtotal: @subtotal,
       gst_rate: @gst_rate, pst_rate: @pst_rate, hst_rate: @hst_rate,
       gst_amount: @gst_amount, pst_amount: @pst_amount, hst_amount: @hst_amount,
@@ -48,10 +55,63 @@ class OrdersController < ApplicationController
         @order.order_items.create!(product: row[:product], quantity: row[:quantity], unit_price: row[:product].price)
       end
     end
-    session[:cart] = {}
-    redirect_to order_path(@order), notice: "Order placed successfully!"
+
+   amount_cents = (@total * 100).round.to_i
+    checkout_session = Stripe::Checkout::Session.create(
+      mode: "payment",
+      managed_payments: { enabled: false },
+      line_items: [
+        {
+          price_data: {
+            currency: "cad",
+            product_data: { name: "Northern Trails Supply Order ##{@order.id}" },
+            unit_amount: amount_cents
+          },
+          quantity: 1
+        }
+      ],
+      metadata: { order_id: @order.id },
+      success_url: stripe_success_order_url(@order) + "?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: stripe_cancel_order_url(@order)
+    )
+
+    @order.update!(stripe_checkout_session_id: checkout_session.id)
+    redirect_to checkout_session.url, allow_other_host: true
   rescue ActiveRecord::RecordInvalid => e
     redirect_to new_order_path, alert: "Could not place order: #{e.message}"
+  rescue Stripe::StripeError => e
+    redirect_to new_order_path, alert: "Payment initialization failed: #{e.message}"
+  end
+
+  def stripe_success
+    customer = find_customer_for_user
+    raise ActiveRecord::RecordNotFound unless customer
+
+    @order = customer.orders.find(params[:id])
+    session_id = params[:session_id].presence || @order.stripe_checkout_session_id
+    raise Stripe::InvalidRequestError.new("Missing checkout session ID", "session_id") if session_id.blank?
+
+    checkout_session = Stripe::Checkout::Session.retrieve(session_id)
+
+    if checkout_session.payment_status == "paid"
+      @order.update!(
+        status: "paid",
+        stripe_checkout_session_id: checkout_session.id,
+        stripe_payment_intent_id: checkout_session.payment_intent
+      )
+      session[:cart] = {}
+      redirect_to order_path(@order), notice: "Payment confirmed! Your order is now paid."
+    else
+      redirect_to order_path(@order), alert: "Payment is not complete yet."
+    end
+  rescue Stripe::StripeError => e
+    redirect_to order_path(@order || new_order_path), alert: "Could not verify Stripe payment: #{e.message}"
+  end
+
+  def stripe_cancel
+    customer = find_customer_for_user
+    @order = customer&.orders&.find_by(id: params[:id])
+    redirect_to new_order_path, alert: "Payment was cancelled. Your cart items are still saved."
   end
 
   private
