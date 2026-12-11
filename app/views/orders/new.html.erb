@@ -24,7 +24,7 @@
         <li class="list-group-item d-flex justify-content-between"><span>HST (<%= number_to_percentage(@hst_rate * 100, precision: 2) %>)</span><span><%= number_to_currency(@hst_amount) %></span></li>
         <li class="list-group-item d-flex justify-content-between table-active"><strong>Total</strong><strong><%= number_to_currency(@total) %></strong></li>
       </ul>
-      <%= form_with model: Order.new, url: orders_path, local: true do |f| %>
+      <%= form_with model: Order.new, url: orders_path, data: { turbo: false } do |f| %>
         <%= f.hidden_field :street_address, value: @street_address %>
         <%= f.hidden_field :city, value: @city %>
         <%= f.hidden_field :postal_code, value: @postal_code %>

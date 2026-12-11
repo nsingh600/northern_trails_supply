@@ -11,9 +11,9 @@
         <span class="badge bg-light text-dark border mb-2 align-self-start"><%= product.category.name %></span>
       <% end %>
 
-      <h5 class="card-title">
+      <h2 class="card-title">
         <%= link_to product.name, product_path(product), class: "text-decoration-none text-dark stretched-link" %>
-      </h5>
+      </h2>
 
       <p class="card-text text-muted small flex-grow-1"><%= truncate(product.description.to_s, length: 90) %></p>
 
