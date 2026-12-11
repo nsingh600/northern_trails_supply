@@ -74,3 +74,4 @@ gem "sassc-rails", "~> 2.1"
 gem "kaminari", "~> 1.3"
 gem "faker", "~> 3.8"
 
+gem "stripe"

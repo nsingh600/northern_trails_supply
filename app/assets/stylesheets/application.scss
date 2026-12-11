@@ -1,0 +1,39 @@
+$primary-forest: #1b4332;
+$accent-forest: #2d6a4f;
+$bg-light: #f8f9fa;
+$base-spacing: 1rem;
+
+%elevated-surface {
+  border-radius: $base-spacing / 2;
+  background-color: #ffffff;
+}
+
+body {
+  background-color: $bg-light;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  main {
+    flex: 1;
+    padding-bottom: $base-spacing * 1.5;
+  }
+}
+
+.card {
+  @extend %elevated-surface;
+}
+
+.pagination {
+  .page-link {
+    color: $primary-forest;
+  }
+
+  .page-item.active {
+    .page-link {
+      background-color: $accent-forest;
+      border-color: $accent-forest;
+      color: #ffffff;
+    }
+  }
+}
