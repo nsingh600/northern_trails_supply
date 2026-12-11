@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_155027) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_173116) do
   create_table "active_admin_comments", force: :cascade do |t|
     t.string "namespace"
     t.text "body"
@@ -113,6 +113,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_155027) do
     t.decimal "gst_amount"
     t.decimal "pst_amount"
     t.decimal "hst_amount"
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_payment_intent_id"
     t.index ["customer_id"], name: "index_orders_on_customer_id"
     t.index ["province_id"], name: "index_orders_on_province_id"
   end
